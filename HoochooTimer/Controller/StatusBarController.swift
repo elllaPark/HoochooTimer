@@ -10,10 +10,10 @@ import Cocoa
 class StatusBarController {
     private var statusBar: NSStatusBar!
     private var statusBarItem: NSStatusItem!
-    private var controlView: MiniMenuView
+    private var controlView: StatusView
     
     init() {
-        controlView = MiniMenuView(frame: NSRect(x: 0, y: 0, width: 300, height: 35))
+        controlView = StatusView(frame: NSRect(x: 0, y: 0, width: 300, height: 35))
         
         statusBar = NSStatusBar()
         statusBarItem = statusBar.statusItem(withLength: NSStatusItem.variableLength)
