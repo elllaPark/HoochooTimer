@@ -52,7 +52,11 @@ class TimerView: NSView {
         label.stringValue = String(format: "%02d:%02d", minutes, seconds)
         
         if let phase {
-            phaseLabel.stringValue = phase
+            phaseLabelString(phase: phase)
         }
+    }
+    
+    func phaseLabelString(phase: String) {
+        phaseLabel.stringValue = phase
     }
 }

@@ -15,19 +15,31 @@ class StatusBarController {
     init() {
         controlView = StatusView(frame: NSRect(x: 0, y: 0, width: 300, height: 35))
         
+        controlView.onDoubleClick = {
+            NSApp.sendAction(#selector(NSMenu.cancelTracking), to: nil, from: nil)
+            if let appDelegate = NSApp.delegate as? AppDelegate,
+               let window = appDelegate.timerWindowController?.window {
+                window.makeKeyAndOrderFront(nil)
+                NSApp.activate(ignoringOtherApps: true)
+            }
+        }
+        
         statusBar = NSStatusBar()
         statusBarItem = statusBar.statusItem(withLength: NSStatusItem.variableLength)
         
         if let button = statusBarItem.button {
             button.image = NSImage(systemSymbolName: "cat.fill", accessibilityDescription: nil)
-            let groupMenuItem = NSMenuItem()
-            groupMenuItem.view = controlView
-            groupMenuItem.target = self
+            let statusMenuItem = NSMenuItem()
+            statusMenuItem.view = controlView
+            statusMenuItem.target = self
             
-            let mainMenu = NSMenu()
-            mainMenu.addItem(groupMenuItem)
-            statusBarItem.menu = mainMenu
+            let statusMenu = NSMenu()
+            statusMenu.addItem(statusMenuItem)
             
+            statusMenu.addItem(NSMenuItem.separator())
+            statusMenu.addItem(withTitle: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+            
+            statusBarItem.menu = statusMenu
         }
     }
 }

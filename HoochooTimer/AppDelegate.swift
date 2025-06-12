@@ -7,13 +7,27 @@
 
 import Cocoa
 
-@main
+//@main
 class AppDelegate: NSObject, NSApplicationDelegate {
     var statusBarController: StatusBarController!
+    var catWindowController: CatWindowController!
+    var timerWindowController: TimerWindowController!
+    var mainMenuBuilder: MainMenuBuilder!
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
-        // Insert code here to initialize your application
+        mainMenuBuilder = MainMenuBuilder()
+        NSApp.mainMenu = mainMenuBuilder.createDefaultMainMenu()
         statusBarController = StatusBarController()
+        showTimerWindow()
+        // NEW: Show Cat window at launch
+//        catWindowController = CatWindowController()
+//        catWindowController.showCat()
+    }
+    
+    func showTimerWindow() {
+        timerWindowController = TimerWindowController()
+        timerWindowController.showWindow(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     func applicationWillTerminate(_ aNotification: Notification) {
@@ -23,6 +37,5 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
         return true
     }
-
 }
 

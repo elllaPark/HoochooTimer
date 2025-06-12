@@ -8,53 +8,52 @@
 import Cocoa
 
 class TimerViewController: NSViewController {
-    private var timerSettingModel = TimerSetting(focusDuration: 25, restDuration: 5)
-    private lazy var timer = TimerCycle(setting: timerSettingModel)
+    private var timer: TimerCycle { SharedTimerDataModel.shared.timerCycle }
     
+    // MARK: - Properties
+    private var isInputPanelHidden = false
+//    private var isRunning: Bool { timer.isRunning }
+    
+    // MARK: - UI Elements
     private let toggleButton = AnimatedToggleButton(frame: NSRect(x: 275, y: 5, width: 35, height: 15))
-    
     private let timerView = TimerView()
-    
-    private let timerSetting = NSTextField(labelWithString: "")
+    private let timerSettingLabel = NSTextField(labelWithString: "")
     private let startButton = NSButton(image: .playButton, target: nil, action: nil)
     private let stopButton = NSButton(image: .stopButton, target: nil, action: nil)
-    
     private let focusInput = SettingPanelsView(title: "Focus", setting: SettingType.minutes(value: 25))
     private let breakInput = SettingPanelsView(title: "Break", setting: SettingType.minutes(value: 5))
     private let cycleInput = SettingPanelsView(title: "Cycle", setting: SettingType.cycle(value: nil))
     
-    // Views
     private let topContainerView = NSView()
     private let timerContainerView = NSView()
     private let buttonContainerView = NSView()
     private let inputContainerView = NSView()
     
-    // view size variables
+    // MARK: - View Size Variables
     private let viewWidth: CGFloat = 330
     private let viewHeight: CGFloat = 320
     private let viewHeightShrinked: CGFloat = 210
-    
     private let topAreaHeight: CGFloat = 25
     private let timerAreaHeight: CGFloat = 150
     private let buttonAreaHeight: CGFloat = 35
     private let inputAreaHeight: CGFloat = 110
     
-    
-    private var isRunning = false
-    private var isInputPanelHidden = false
-    
+    // MARK: - Lifecycle
     override func loadView() {
+        print("✅ TimerVIEWController loadView called")
         self.view = NSView(frame: NSRect(x: 0, y: 0, width: viewWidth, height: viewHeight))
     }
     
     override func viewDidLoad() {
         super.viewDidLoad()
         setupUI()
-        connectModel()
         setupInputCallbacks()
         updateTimerSettingLabel()
+        setupObservers()
     }
     
+    
+    // MARK: - Setup Methods
     private func setupUI() {
         setupTopArea()
         setupTimerArea()
@@ -63,13 +62,20 @@ class TimerViewController: NSViewController {
         
     }
     
+    private func setupObservers() {
+        NotificationCenter.default.addObserver(self, selector: #selector(handleTick), name: .timerTicked, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(handleComplete), name: .timerCompleted, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(handlePhaseChange(_:)), name: .timerPhaseChanged, object: nil)
+    }
+   
+    // MARK: - UI Configuration
     private func setupTopArea() {
         topContainerView.frame = NSRect(x: 0, y: (viewHeight - topAreaHeight), width: viewWidth, height: topAreaHeight)
         
         // slider toggle
         toggleButton.onToggle = { [weak self] isOn in
             guard let self = self else { return }
-            guard !self.isRunning else { return }
+            guard !timer.isRunning else { return }
             self.setInputPanelVisibility(hidden: isOn) {
                 print("toggle tapped")
                 print("toggle enabled: \(self.toggleButton.isEnabled)")
@@ -99,14 +105,14 @@ class TimerViewController: NSViewController {
         buttonContainerView.frame = NSRect(x: 0, y: inputAreaHeight, width: viewWidth, height: buttonAreaHeight)
         
         // TimerSetting
-        timerSetting.frame = NSRect(x: 20, y: 5, width: 150, height: 24)
-        timerSetting.wantsLayer = true
-        timerSetting.layer?.backgroundColor = .white
-        timerSetting.layer?.cornerRadius = 13
-        timerSetting.isEditable = false
-        timerSetting.alignment = .center
-        timerSetting.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
-        buttonContainerView.addSubview(timerSetting)
+        timerSettingLabel.frame = NSRect(x: 20, y: 5, width: 150, height: 24)
+        timerSettingLabel.wantsLayer = true
+        timerSettingLabel.layer?.backgroundColor = .white
+        timerSettingLabel.layer?.cornerRadius = 13
+        timerSettingLabel.isEditable = false
+        timerSettingLabel.alignment = .center
+        timerSettingLabel.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
+        buttonContainerView.addSubview(timerSettingLabel)
         
         configureButton(startButton, action: #selector(startPressed), x: 245)
         configureButton(stopButton, action: #selector(stopPressed), x: 280)
@@ -138,38 +144,45 @@ class TimerViewController: NSViewController {
     }
     
     private func setupInputCallbacks() {
-        focusInput.onValueChanged = { [weak self] _ in self?.updateTimerSettingLabel() }
-        breakInput.onValueChanged = { [weak self] _ in self?.updateTimerSettingLabel() }
-        cycleInput.onValueChanged = { [weak self] _ in self?.updateTimerSettingLabel() }
-    }
-    
-    private func connectModel() {
-        timer.onTick = { [weak self] remaining, phase in
-            DispatchQueue.main.async {
-                let phaseText: String? = {
-                    switch phase {
-                    case .focus:
-                        return "Focus"
-                    case .rest:
-                        return "Break"
-                    case .stop:
-                        return "Start"
-                    }
-                }()
-                self?.timerView.update(time: remaining, phase: phaseText)
-            }
+        focusInput.onValueChanged = { [weak self] _ in
+            self?.updateTimerSettingLabel()
+            self?.updateSettings()
         }
-        
-        timer.onComplete = { [weak self] in
-            DispatchQueue.main.async {
-                self?.isRunning = false
-                self?.toggleButton.setState(false)
-                self?.setInputPanelVisibility(hidden: false)
-                self?.toggleButton.isEnabled = true
-            }
+        breakInput.onValueChanged = { [weak self] _ in
+            self?.updateTimerSettingLabel()
+            self?.updateSettings()
+        }
+        cycleInput.onValueChanged = { [weak self] _ in
+            self?.updateTimerSettingLabel()
+            self?.updateSettings()
         }
     }
+
+    // MARK: - Actions
+    @objc
+    private func startPressed() {
+        guard !timer.isRunning else { return }
+        SharedTimerDataModel.shared.startTimer()
+        applyToggleState(true)
+        toggleButton.isEnabled = false
+    }
     
+    @objc
+    private func stopPressed() {
+        guard timer.isRunning else { return }
+        SharedTimerDataModel.shared.resetTimer()
+        timerView.update(time: 0, phase: "Start")
+        toggleButton.isEnabled = true
+        applyToggleState(false)
+    }
+    
+    // MARK: - Utility Methods
+    private func updateSettings() {
+        let focus = focusInput.getValue()
+        let rest = breakInput.getValue()
+        let cycle = cycleInput.getValue()
+        SharedTimerDataModel.shared.updateSetting(focus: focus, rest: rest, cycle: cycle)
+    }
     private func applyToggleState(_ isOn: Bool) {
         guard toggleButton.getState() != isOn else { return }
         toggleButton.setState(isOn)
@@ -178,7 +191,6 @@ class TimerViewController: NSViewController {
     
     private func setInputPanelVisibility(hidden: Bool, completion: (() ->Void)? = nil) {
         guard isInputPanelHidden != hidden else {
-            print("first guard")
             completion?()
             return
         }
@@ -187,7 +199,6 @@ class TimerViewController: NSViewController {
         let delta = viewHeight - viewHeightShrinked
         
         guard let window = view.window else {
-            print("second guard")
             completion?()
             return
         }
@@ -212,47 +223,48 @@ class TimerViewController: NSViewController {
         let rest = breakInput.getValue()
         let cycle = cycleInput.getValue()
         let myCycle = cycle == 0 ? nil : cycle
-        timerSetting.stringValue = String(format: "🧠%02dm 🧘%02dm 🔁%@", focus, rest, myCycle.map { "\($0)" } ?? "∞")
-        timerSettingModel = TimerSetting(focusDuration: focus, restDuration: rest, totalCycle: cycle)
+        timerSettingLabel.stringValue = String(format: "🧠%02dm 🧘%02dm 🔁%@", focus, rest, myCycle.map { "\($0)" } ?? "∞")
     }
     
+    // MARK: - Notification Handlers
     @objc
-    private func startPressed() {
-        guard !isRunning else { return }
-        // Update the setting model before starting the timer
-        let focus = focusInput.getValue()
-        let rest = breakInput.getValue()
-        let cycle = cycleInput.getValue()
-        timerSettingModel = TimerSetting(focusDuration: focus, restDuration: rest, totalCycle: cycle == 0 ? nil : cycle)
-        timer.updateSetting(timerSettingModel)
-        
-        timer.start()
-        isRunning = true
-        applyToggleState(true)
-        toggleButton.isEnabled = false
-        
-        print("Start pressed")
-        print("toggle enabled: \(toggleButton.isEnabled)")
-        print("toggle state: \(toggleButton.getState())")
-        print("input hidden: \(inputContainerView.isHidden)\n")
-        print("isHidden: \(isInputPanelHidden)\n")
+    private func handleTick(_ notification: Notification) {
+        guard let userInfo = notification.userInfo,
+              let remaining = userInfo["remainingTime"] as? TimeInterval,
+              let phase = userInfo["phase"] as? TimePhase  else { return }
+        let phaseText = switch phase {
+            case .focus: "Focus"
+            case .rest: "Break"
+            case .stop: "Start"
+        }
+        timerView.update(time: remaining, phase: phaseText)
     }
     
+    
     @objc
-    private func stopPressed() {
-        guard isRunning else { return }
-        timer.reset()
-        isRunning = false
-        timerView.update(time: 0, phase: "Start")
+    private func handleComplete() {
+        toggleButton.setState(false)
+        setInputPanelVisibility(hidden: false)
         toggleButton.isEnabled = true
-        applyToggleState(false)
-        
-        print("Stop pressed")
-        print("toggle enabled: \(toggleButton.isEnabled)")
-        print("toggle state: \(toggleButton.getState())")
-        print("input hidden: \(inputContainerView.isHidden)")
-        print("isHidden: \(isInputPanelHidden)\n")
+        timerView.phaseLabelString(phase: "Start")
     }
+    
+    @objc
+    private func handlePhaseChange(_ notification: Notification) {
+        guard let userInfo = notification.userInfo,
+              let phase = userInfo["phase"] as? TimePhase else { return }
+        switch phase {
+        case .focus, .rest:
+            applyToggleState(true)
+            toggleButton.isEnabled = false
+        case .stop:
+            timerView.update(time: 0, phase: "Start")
+            applyToggleState(false)
+            toggleButton.setState(false)
+            toggleButton.isEnabled = true
+        }
+    }
+    
 
 
     override var representedObject: Any? {
