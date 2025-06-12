@@ -22,6 +22,7 @@ class TimerWindowController: NSWindowController, NSWindowDelegate {
         window.title = "HoochooTimer"
         window.contentViewController = timerVC
         window.center()
+        window.titlebarAppearsTransparent = true
         
         super.init(window: window)
         self.shouldCascadeWindows = false

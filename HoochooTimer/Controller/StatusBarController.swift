@@ -24,6 +24,8 @@ class StatusBarController {
             }
         }
         
+//        let controlViewGlass = NSGlassEffectView()
+        
         statusBar = NSStatusBar()
         statusBarItem = statusBar.statusItem(withLength: NSStatusItem.variableLength)
         
