@@ -8,11 +8,13 @@
 import Cocoa
 
 class GeneralSettingsController: NSViewController {
-
+    private let generalView = GeneralSettingsView()
+    
     override func viewDidLoad() {
         super.viewDidLoad()
         // Do view setup here.
         title = "General"
+        view.addSubview(generalView)
     }
     
 }

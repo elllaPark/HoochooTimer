@@ -13,17 +13,28 @@ class StatusView: NSView {
     private var isRunning: Bool { SharedTimerDataModel.shared.timerCycle.isRunning }
     
     // MARK: - UI Components
-    private let progressBar = ProgressBarView()
+    //private let progressBar = ProgressBarView()
     private var cycleLabel = NSTextField(labelWithString: "∞")
     private let miniStartButton = NSButton()
     private let miniStopButton = NSButton()
+    
+    private let determinateBar = NSProgressIndicator()
+    private let indeterminateBar: NSProgressIndicator = {
+        let bar = NSProgressIndicator()
+        bar.isIndeterminate = true
+        bar.style = .bar
+        bar.isDisplayedWhenStopped = false
+        bar.translatesAutoresizingMaskIntoConstraints = false
+        return bar
+    }()
+    
 
     var onDoubleClick: (() ->Void)?
     private var clickCount = 0
     
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        progressBarUI()
+        progressViewUI()
         cycleLabelUI()
         buttonsUI()
         setupObservers()
@@ -43,9 +54,34 @@ class StatusView: NSView {
     }
     
     // MARK: - UI Configuration
-    private func progressBarUI() {
-        progressBar.frame = NSRect(x: 10, y: 8, width: 140, height: 19)
-        addSubview(progressBar)
+    
+    private func progressViewUI() {
+        determinateBar.isIndeterminate = false
+        determinateBar.style = .bar
+        determinateBar.minValue = 0
+        determinateBar.maxValue = 1.0
+        determinateBar.doubleValue = 0
+        determinateBar.isDisplayedWhenStopped = false
+        determinateBar.translatesAutoresizingMaskIntoConstraints = false
+        
+        indeterminateBar.isIndeterminate = true
+        indeterminateBar.style = .bar
+        indeterminateBar.isDisplayedWhenStopped = false
+        indeterminateBar.translatesAutoresizingMaskIntoConstraints = false
+        
+        addSubview(determinateBar)
+        addSubview(indeterminateBar)
+        NSLayoutConstraint.activate([
+            determinateBar.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 15),
+            determinateBar.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            determinateBar.widthAnchor.constraint(equalToConstant: 140),
+            determinateBar.heightAnchor.constraint(equalToConstant: 19),
+            
+            indeterminateBar.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 15),
+            indeterminateBar.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            indeterminateBar.widthAnchor.constraint(equalToConstant: 140),
+            indeterminateBar.heightAnchor.constraint(equalToConstant: 19)
+        ])
     }
     
     private func cycleLabelUI() {
@@ -59,13 +95,14 @@ class StatusView: NSView {
     }
     
     private func buttonsUI() {
-        let config = NSImage.SymbolConfiguration(pointSize: 20, weight: .medium)
+        let config = NSImage.SymbolConfiguration(pointSize: 21, weight: .medium)
         miniStartButton.frame = NSRect(x: self.frame.width - 65, y: 5, width: 25, height: 25)
         miniStartButton.image = NSImage(systemSymbolName: "play.circle", accessibilityDescription: "Start the timer")?.withSymbolConfiguration(config)
         miniStartButton.isBordered = false
         miniStartButton.imagePosition = .imageOnly
         miniStartButton.target = self
         miniStartButton.action = #selector(start)
+        miniStartButton.isEnabled = true
         
         miniStopButton.frame = NSRect(x: self.frame.width - 35, y: 5, width: 25, height: 25)
         miniStopButton.image = NSImage(systemSymbolName: "stop.circle", accessibilityDescription: "Stop the timer")?.withSymbolConfiguration(config)
@@ -73,6 +110,7 @@ class StatusView: NSView {
         miniStopButton.imagePosition = .imageOnly
         miniStopButton.target = self
         miniStopButton.action = #selector(stop)
+        miniStopButton.isEnabled = true
         
         addSubview(miniStartButton)
         addSubview(miniStopButton)
@@ -88,6 +126,7 @@ class StatusView: NSView {
     @objc
     private func stop() {
         guard isRunning else { return }
+        determinateBar.isIndeterminate = false
         SharedTimerDataModel.shared.timerCycle.reset()
         print("mini stop")
     }
@@ -96,7 +135,11 @@ class StatusView: NSView {
     private func showProgress(totalTime: TimeInterval, remainingTime: TimeInterval) {
         let total = max(totalTime, 1)
         let progress = 1.0 - (remainingTime / total)
-        progressBar.progress = min(max(progress, 0), 1)
+        let clamped = min(max(progress, 0), 1)
+        NSAnimationContext.runAnimationGroup{ context in
+            context.duration = 0.25
+            determinateBar.animator().doubleValue = clamped
+        }
     }
     
     private func updateCycleNumber(completed: Int) {
@@ -111,33 +154,28 @@ class StatusView: NSView {
         }
     }
     
-    private func updatePhaseLabel(_ phase: TimePhase) {
-        let phaseText = switch phase {
-        case .focus:
-            "Focus"
-        case .rest:
-            "Break"
-        case .stop:
-            "Start"
-        }
-        progressBar.updatePhase(phaseText)
-    }
-    
     // MARK: - Notification Handlers
     @objc
     private func handleTick(_ notification: Notification) {
         guard let userInfo = notification.userInfo,
               let total = userInfo["totalTime"] as? TimeInterval,
-              let remaining = userInfo["remainingTime"] as? TimeInterval
+              let remaining = userInfo["remainingTime"] as? TimeInterval,
+              let phase = userInfo["phase"] as? TimePhase
         else { return }
         
-        showProgress(totalTime: total, remainingTime: remaining)
+        switch phase {
+        case .focus:
+            showProgress(totalTime: total, remainingTime: remaining)
+        case .rest:
+            break
+        case .stop:
+            break
+        }
     }
     
     @objc
     private func handleComplete() {
-        progressBar.progress = 0
-        progressBar.updatePhase("Start")
+        determinateBar.doubleValue = 0
     }
     
     @objc
@@ -146,15 +184,22 @@ class StatusView: NSView {
               let phase = userInfo["phase"] as? TimePhase,
               let completed = userInfo["completedCycle"] as? Int
         else {return}
-        updatePhaseLabel(phase)
         switch phase {
         case .focus:
+            indeterminateBar.stopAnimation(nil)
+            indeterminateBar.isHidden = true
+            determinateBar.isHidden = false
             updateCycleNumber(completed: completed)
         case .rest:
-            break
+            determinateBar.isHidden = true
+            indeterminateBar.isHidden = false
+            indeterminateBar.startAnimation(nil)
         case .stop:
+            indeterminateBar.stopAnimation(nil)
+            indeterminateBar.isHidden = true
+            determinateBar.isHidden = false
             cycleLabel.stringValue = "∞"
-            progressBar.progress = 0
+            determinateBar.doubleValue = 0
         }
     }
     
