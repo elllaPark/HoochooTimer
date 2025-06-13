@@ -19,14 +19,7 @@ class StatusView: NSView {
     private let miniStopButton = NSButton()
     
     private let determinateBar = NSProgressIndicator()
-    private let indeterminateBar: NSProgressIndicator = {
-        let bar = NSProgressIndicator()
-        bar.isIndeterminate = true
-        bar.style = .bar
-        bar.isDisplayedWhenStopped = false
-        bar.translatesAutoresizingMaskIntoConstraints = false
-        return bar
-    }()
+    private let indeterminateBar = NSProgressIndicator()
     
 
     var onDoubleClick: (() ->Void)?
