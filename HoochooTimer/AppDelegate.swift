@@ -15,6 +15,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var mainMenuBuilder: MainMenuBuilder!
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
+        SettingsData.registerDefaults()
         mainMenuBuilder = MainMenuBuilder()
         NSApp.mainMenu = mainMenuBuilder.createDefaultMainMenu()
         statusBarController = StatusBarController()

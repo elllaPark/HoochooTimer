@@ -20,9 +20,12 @@ class TimerViewController: NSViewController {
     private let timerSettingLabel = NSTextField(labelWithString: "")
     private let startButton = NSButton(image: .playButton, target: nil, action: nil)
     private let stopButton = NSButton(image: .stopButton, target: nil, action: nil)
-    private let focusInput = SettingPanelsView(title: "Focus", setting: SettingType.minutes(value: 25))
-    private let breakInput = SettingPanelsView(title: "Break", setting: SettingType.minutes(value: 5))
-    private let cycleInput = SettingPanelsView(title: "Cycle", setting: SettingType.cycle(value: nil))
+    private let focusInput = SettingPanelsView(title: "Focus", setting: SettingType.minutes(value: SettingsData.focusDuration))
+    private let breakInput = SettingPanelsView(title: "Break", setting: SettingType.minutes(value: SettingsData.restDuration))
+    private let cycleInput = SettingPanelsView(title: "Cycle", setting: {
+        let cycle = SettingsData.totalCycle
+        return cycle == 0 ? SettingType.cycle(value: nil) : SettingType.cycle(value: cycle)
+    }())
     
     private let topContainerView = NSView()
     private let timerContainerView = NSView()
@@ -76,13 +79,7 @@ class TimerViewController: NSViewController {
         toggleButton.onToggle = { [weak self] isOn in
             guard let self = self else { return }
             guard !timer.isRunning else { return }
-            self.setInputPanelVisibility(hidden: isOn) {
-                print("toggle tapped")
-                print("toggle enabled: \(self.toggleButton.isEnabled)")
-                print("toggle state: \(self.toggleButton.getState())")
-                print("input hidden: \(self.inputContainerView.isHidden)")
-                print("isHidden: \(self.isInputPanelHidden)\n")
-            }
+            self.setInputPanelVisibility(hidden: isOn)
         }
         topContainerView.addSubview(toggleButton)
         
@@ -191,7 +188,6 @@ class TimerViewController: NSViewController {
     
     private func setInputPanelVisibility(hidden: Bool, completion: (() ->Void)? = nil) {
         guard isInputPanelHidden != hidden else {
-            completion?()
             return
         }
         isInputPanelHidden = hidden
@@ -199,7 +195,6 @@ class TimerViewController: NSViewController {
         let delta = viewHeight - viewHeightShrinked
         
         guard let window = view.window else {
-            completion?()
             return
         }
 
@@ -213,8 +208,6 @@ class TimerViewController: NSViewController {
             topContainerView.animator().setFrameOrigin(CGPoint(x: 0, y: newHeight - topAreaHeight))
             timerContainerView.animator().setFrameOrigin(CGPoint(x: 0, y: hidden ? buttonAreaHeight : inputAreaHeight + buttonAreaHeight))
             buttonContainerView.animator().setFrameOrigin(CGPoint(x: 0, y: hidden ? 0 : inputAreaHeight))
-        }, completionHandler: {
-            completion?()
         })
     }
     

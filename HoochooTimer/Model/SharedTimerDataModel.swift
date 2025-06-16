@@ -14,7 +14,11 @@ class SharedTimerDataModel {
     let timerCycle: TimerCycle
     
     private init() {
-        self.setting = TimerSetting(focusDuration: 25, restDuration: 5)
+        let focus = SettingsData.focusDuration
+        let rest = SettingsData.restDuration
+        let total = SettingsData.totalCycle
+        let cycle = total == 0 ? nil : total
+        self.setting = TimerSetting(focusDuration: focus, restDuration: rest, totalCycle: cycle)
         self.timerCycle = TimerCycle(setting: setting)
     }
     
@@ -23,6 +27,13 @@ class SharedTimerDataModel {
         let newSetting = TimerSetting(focusDuration: focus, restDuration: rest, totalCycle: myCycle)
         setting = newSetting
         timerCycle.updateSetting(newSetting)
+    }
+    
+    func updateAndSaveSetting(focus: Int, rest: Int, cycle: Int?) {
+        updateSetting(focus: focus, rest: rest, cycle: cycle)
+        SettingsData.focusDuration = focus
+        SettingsData.restDuration = rest
+        SettingsData.totalCycle = cycle ?? 0
     }
     
     func startTimer() {
