@@ -21,8 +21,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         statusBarController = StatusBarController()
         showTimerWindow()
         // NEW: Show Cat window at launch
-//        catWindowController = CatWindowController()
-//        catWindowController.showCat()
+        catWindowController = CatWindowController()
+        catWindowController.showCat()
     }
     
     func showTimerWindow() {

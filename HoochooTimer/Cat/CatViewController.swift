@@ -8,7 +8,16 @@
 import Cocoa
 
 class CatViewController: NSViewController {
-    private let catView = CatView()
+    private let catsView = CatsView()
+    private var animationManager: CatAnimationManager!
+    
+    private let defaultCat = "firstCat"
+    
+    var mode: CatMode = .catWithTimer {
+        didSet {
+            animationManager.setMode(mode)
+        }
+    }
     
     override func loadView() {
         self.view = NSView(frame: NSRect(x: 0, y: 0, width: 300, height: 300))
@@ -16,21 +25,36 @@ class CatViewController: NSViewController {
     
     override func viewDidLoad() {
         super.viewDidLoad()
-        setupCatView()
+        setupCatsView()
+        catsView.onClick = { [weak self] name in
+            self?.animationManager.clicked(name: name)
+        }
+        setupAnimationManager()
+        addDefaultCat()
     }
-
     
-    private func setupCatView() {
+    private func setupCatsView() {
         view.wantsLayer = true
-        catView.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(catView)
+        catsView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(catsView)
         
         NSLayoutConstraint.activate([
-            catView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            catView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-            catView.widthAnchor.constraint(equalToConstant: 100),
-            catView.heightAnchor.constraint(equalToConstant: 300)
+            catsView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            catsView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            catsView.topAnchor.constraint(equalTo: view.topAnchor),
+            catsView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
+    }
+    
+    private func setupAnimationManager() {
+        animationManager = CatAnimationManager(catsView: catsView)
+    }
+    
+    private func addDefaultCat() {
+        guard let image = NSImage(named: "cat") else { return }
+        catsView.addCat(named: defaultCat, image: image, size: CGSize(width: 200, height: 300))
+        catsView.positionCat(named: defaultCat, at: CGPoint(x: 0, y: 0))
+        catsView.showCat(named: defaultCat)
     }
 
 }

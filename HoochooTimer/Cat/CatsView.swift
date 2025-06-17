@@ -10,6 +10,8 @@ import Cocoa
 class CatsView: NSView {
     private var catImageViews: [String: NSImageView] = [:]
     
+    var onClick: ((String) ->Void)?
+    
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         wantsLayer = true
@@ -17,6 +19,11 @@ class CatsView: NSView {
     
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+    
+    func getImageLayer(named name: String) ->CALayer? {
+        guard let imageView = catImageViews[name] else { return nil }
+        return imageView.layer
     }
     
     func addCat(named name: String, image: NSImage, size: CGSize = CGSize(width: 100, height: 100)) {
@@ -77,4 +84,17 @@ class CatsView: NSView {
             view.setFrameOrigin(point)
         }
     }
+    
+    override func mouseDown(with event: NSEvent) {
+        let clickPoint = convert(event.locationInWindow, from: nil)
+        
+        for (name, view) in catImageViews {
+            if view.frame.contains(clickPoint) {
+                onClick?(name)
+                break
+            }
+        }
+    }
+    
+    
 }
