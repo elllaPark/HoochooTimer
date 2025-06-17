@@ -10,7 +10,6 @@ import Cocoa
 class TimerWindowController: NSWindowController, NSWindowDelegate {
     
     init() {
-        print("✅ TimerWindowController init called")
         let timerVC = TimerViewController()
         
         let window = NSWindow(

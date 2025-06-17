@@ -121,7 +121,6 @@ class StatusView: NSView {
         guard isRunning else { return }
         determinateBar.isIndeterminate = false
         SharedTimerDataModel.shared.timerCycle.reset()
-        print("mini stop")
     }
     
     // MARK: - Utility Methods
@@ -136,9 +135,6 @@ class StatusView: NSView {
     }
     
     private func updateCycleNumber(completed: Int) {
-        print("Calling showCycleNumber")
-        print("Cycle setting:", SharedTimerDataModel.shared.setting.cycle ?? "∞")
-
         if let cycle = SharedTimerDataModel.shared.setting.cycle {
             let left = max(0, cycle - completed)
             cycleLabel.stringValue = "\(left)"

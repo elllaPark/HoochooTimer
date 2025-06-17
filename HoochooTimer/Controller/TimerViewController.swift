@@ -43,7 +43,6 @@ class TimerViewController: NSViewController {
     
     // MARK: - Lifecycle
     override func loadView() {
-        print("✅ TimerVIEWController loadView called")
         self.view = NSView(frame: NSRect(x: 0, y: 0, width: viewWidth, height: viewHeight))
     }
     
