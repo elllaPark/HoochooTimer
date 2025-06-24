@@ -13,22 +13,80 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var catWindowController: CatWindowController!
     var timerWindowController: TimerWindowController!
     var mainMenuBuilder: MainMenuBuilder!
+    
+    var isCatEnabled: Bool = SettingsData.isCatEnabled {
+        didSet {
+            SettingsData.isCatEnabled = isCatEnabled
+            handleCatWindow()
+        }
+    }
+    
+    var isTimerEnabled: Bool = SettingsData.isTimerEnabled {
+        didSet {
+            SettingsData.isTimerEnabled = isTimerEnabled
+            handleTimerWindow()
+        }
+    }
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
         SettingsData.registerDefaults()
         mainMenuBuilder = MainMenuBuilder()
         NSApp.mainMenu = mainMenuBuilder.createDefaultMainMenu()
         statusBarController = StatusBarController()
+        setupObservers()
         showTimerWindow()
-        // NEW: Show Cat window at launch
+        showCatWindow()
+    }
+    
+    func setupObservers() {
+        NotificationCenter.default.addObserver(self, selector: #selector(handleAppSettings(_:)), name: .updateAppSetting, object: nil)
+    }
+    
+    func showTimerWindow() {
+        guard isTimerEnabled == true else { return }
+        timerWindowController = TimerWindowController()
+        timerWindowController.showWindow(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+    
+    func showCatWindow() {
+        guard isCatEnabled == true else { return }
         catWindowController = CatWindowController()
         catWindowController.showCat()
     }
     
-    func showTimerWindow() {
-        timerWindowController = TimerWindowController()
-        timerWindowController.showWindow(nil)
-        NSApp.activate(ignoringOtherApps: true)
+    private func handleCatWindow() {
+        if isCatEnabled {
+            if catWindowController == nil {
+                showCatWindow()
+            }
+        } else {
+            if catWindowController != nil {
+                catWindowController.close()
+                catWindowController = nil
+            }
+        }
+    }
+    
+    private func handleTimerWindow() {
+        if isTimerEnabled {
+            if timerWindowController == nil {
+                showTimerWindow()
+            }
+        } else {
+            timerWindowController.close()
+            timerWindowController = nil
+        }
+    }
+    
+    @objc
+    private func handleAppSettings(_ notification: Notification) {
+        guard let userInfo = notification.userInfo,
+              let enableCat = userInfo["isCatEnabled"] as? Bool,
+              let enableTimer = userInfo["isTimerEnabled"] as? Bool
+        else { return }
+        isCatEnabled = enableCat
+        isTimerEnabled = enableTimer
     }
 
     func applicationWillTerminate(_ aNotification: Notification) {

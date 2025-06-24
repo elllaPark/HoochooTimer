@@ -23,7 +23,7 @@ enum CatAnimationPhase {
 
 class CatAnimationManager {
     private weak var catsView: CatsView?
-    private var mode: CatMode = .catWithTimer
+    private var mode: CatMode = SettingsData.isTimerEnabled ? .catWithTimer : .catOnly
     
     init(catsView: CatsView) {
         self.catsView = catsView

@@ -12,7 +12,6 @@ class TimerViewController: NSViewController {
     
     // MARK: - Properties
     private var isInputPanelHidden = false
-//    private var isRunning: Bool { timer.isRunning }
     
     // MARK: - UI Elements
     private let toggleButton = AnimatedToggleButton(frame: NSRect(x: 275, y: 5, width: 35, height: 15))
@@ -68,6 +67,7 @@ class TimerViewController: NSViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(handleTick), name: .timerTicked, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handleComplete), name: .timerCompleted, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(handlePhaseChange(_:)), name: .timerPhaseChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(handleTimerUpdate), name: .updateTimerSetting, object: nil)
     }
    
     // MARK: - UI Configuration
@@ -255,6 +255,14 @@ class TimerViewController: NSViewController {
             toggleButton.setState(false)
             toggleButton.isEnabled = true
         }
+    }
+    
+    @objc
+    private func handleTimerUpdate() {
+        print("got notification")
+        focusInput.setValue(SettingsData.focusDuration)
+        breakInput.setValue(SettingsData.restDuration)
+        cycleInput.setValue(SettingsData.totalCycle)
     }
     
 

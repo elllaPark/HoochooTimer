@@ -8,6 +8,7 @@
 import Foundation
 
 extension Notification.Name {
+    // MARK: - Timer Notification
     static let timerTicked = Notification.Name("TimerTicked")
     
     static let timerPhaseChanged = Notification.Name("TimerPhaseChanged")
@@ -15,4 +16,7 @@ extension Notification.Name {
     static let timerCompleted = Notification.Name("TimerCompleted")
     
     static let updateTimerSetting = Notification.Name("UpdateTimerSetting")
+    
+    // MARK: - App Setting Notification
+    static let updateAppSetting = Notification.Name("UpdateAppSetting")
 }

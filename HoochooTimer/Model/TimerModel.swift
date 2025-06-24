@@ -47,7 +47,11 @@ class TimerCycle {
     }
     
     func updateSetting(_ newSetting: TimerSetting) {
+        if isRunning {
+            reset()
+        }
         self.setting = newSetting
+        NotificationCenter.default.post(name: .updateTimerSetting, object: self)
     }
     
     

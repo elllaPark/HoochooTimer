@@ -13,12 +13,15 @@ enum SettingType {
 }
 
 class SettingPanelsView: NSView {
+    // MARK: - Private Properties
     private let titleLabel = NSTextField(labelWithString: "")
     private let valueLabel = NSTextField(labelWithString: "")
     private let upButton = NSButton(image: .up, target: nil, action: nil)
     private let downButton = NSButton(image: .down, target: nil, action: nil)
     private var settingType: SettingType = .minutes(value: 25)
+    private var isInternalUpdate: Bool = false
     
+    // MARK: - Callback
     var onValueChanged: ((Int) -> Void)?
     
     private var value: Int = 25 {
@@ -29,7 +32,9 @@ class SettingPanelsView: NSView {
             case .cycle:
                 valueLabel.stringValue = value == 0 ? "∞" : "\(value)"
             }
-            onValueChanged?(value)
+            if !isInternalUpdate {
+                onValueChanged?(value)
+            }
         }
     }
     
@@ -115,7 +120,9 @@ class SettingPanelsView: NSView {
     }
     
     func setValue(_ newValue: Int) {
+        isInternalUpdate = true
         value = newValue
+        isInternalUpdate = false
     }
     
     func getValue() ->Int {

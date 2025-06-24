@@ -8,7 +8,7 @@
 import Cocoa
 
 class CatWindowController: NSWindowController {
-    
+
     init() {
         let catVC = CatViewController()
         
@@ -42,4 +42,5 @@ class CatWindowController: NSWindowController {
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
+
 }
