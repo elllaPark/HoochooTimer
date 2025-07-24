@@ -259,7 +259,6 @@ class TimerViewController: NSViewController {
     
     @objc
     private func handleTimerUpdate() {
-        print("got notification")
         focusInput.setValue(SettingsData.focusDuration)
         breakInput.setValue(SettingsData.restDuration)
         cycleInput.setValue(SettingsData.totalCycle)

@@ -24,7 +24,6 @@ class SettingsViewController: NSTabViewController {
         
         generalTabItem.label = "General"
         generalTabItem.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
-        generalTabItem.view = GeneralSettingsView()
         
         let advanced = AdvancedSettingsController()
         let advancedlTabItem = NSTabViewItem(viewController: advanced)
